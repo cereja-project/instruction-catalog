@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0.dev2
+
+- Add the draft `prepare_task` instruction for task rewriting, criterion mapping,
+  candidate independent validation code and separate positive/negative controls.
+- Add synthetic preparation cases; no model or task acceptance is implied.
+
 ## 0.1.0.dev1
 
 - Add provider-independent preparation, explicit execution profiles, and exact budget admission.

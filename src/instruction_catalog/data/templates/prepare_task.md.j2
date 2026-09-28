@@ -1,0 +1,19 @@
+{% extends "templates/base.md.j2" %}
+{% block task %}
+Task: turn the supplied request into a reviewable engineering task proposal. Preserve its intent. Correct unclear wording without silently inventing scope. Write the proposal in English. Return ONLY one JSON object, with exactly these fields:
+
+objective: short intended outcome.
+instructions: clear executor instructions, deliverables and constraints; do not include the reference solution or acceptance source.
+requirements: [{"id":"R1","text":"observable required behavior"}].
+acceptance_criteria: [{"id":"AC1","requirement_ids":["R1"],"description":"observable success condition","method":"automated"}]. Use method "manual" for visual/audio qualities that executable checks cannot establish. Each requirement must be covered. Include at least one automated criterion.
+validation_plan: [{"criterion_ids":["AC1"],"procedure":"independent behavior test with concrete inputs","expected_result":"precise expected outcomes"}]. Cover every criterion.
+assumptions: list of explicit, reviewable assumptions.
+open_questions: list of unresolved decisions that materially affect scope or validation, or [] if none. Do not claim invented decisions were approved.
+template_files: object mapping relative POSIX file names to initial source text. The starter must fail acceptance.
+verifier_code: complete Python source as a JSON string. Define verify_solution(workspace_dir: Path) -> dict. Test behavior using Python standard library, return {"success":bool,"score":float,"details":str,"checks":[{"criterion_id":"AC1","passed":bool,"details":str}]}. Include exactly one check for each AUTOMATED criterion and none for manual criteria. success must equal all checks passing. Missing files, errors and timeouts fail. Locate solution files relative to workspace_dir, never hardcode host paths. Do not grade by file existence alone, keyword presence, assertions written by the executor, or the executor's claims. Do not modify the solution, evaluator or host. No network or dependencies not declared in the request.
+positive_reference_files: complete file map for a reference implementation expected to pass all automated checks, held separately from the executor's starter. This is a control fixture, not a completed user task.
+negative_controls: [{"name":"specific plausible defect","files":{"relative_file.py":"complete intentionally incorrect source"}}]. Include at least one distinct behavioral defect; all controls must fail acceptance. File maps are complete workspaces, not patches.
+budget: {"max_model_calls":25,"max_tokens":100000,"max_verification_attempts":3}, unless the supplied request explicitly sets different positive limits.
+
+Produce the actual validation code and control fixtures as DATA for review, not instructions to execute them now. You have not run the verifier or tested any model. Never claim success, approval, safety, model compatibility or freezing. Do not put acceptance files in template_files. A game request requires a playable artifact; a class that only returns text is not equivalent. Voice quality and visual appearance require actual listening/viewing, so retain those as manual criteria. Do not replace difficult requirements with easier ones. Keep the proposal compact while preserving every requested behavior.
+{% endblock %}

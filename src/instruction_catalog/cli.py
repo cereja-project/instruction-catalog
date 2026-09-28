@@ -1,0 +1,122 @@
+"""Explicit file access for authors; no model calls or credential discovery."""
+
+from __future__ import annotations
+
+import argparse
+from importlib.resources import files
+import json
+from pathlib import Path
+import re
+import sys
+
+from .catalog import Catalog, loads
+from .contracts import ExecutionProfile
+from .errors import CatalogError
+
+
+def read_json(path: str | Path):
+    try:
+        return loads(Path(path).read_text(encoding="utf-8-sig"))
+    except OSError:
+        raise CatalogError("file_unavailable", "An explicitly supplied JSON file cannot be read.") from None
+
+
+def new_instruction(root: Path, identifier: str) -> dict:
+    if not re.fullmatch(r"[a-z][a-z0-9_]*", identifier):
+        raise CatalogError("invalid_identifier", "Use a lowercase instruction identifier with letters, digits, or underscores.")
+    # The creator writes only a deterministic draft and never overwrites a file.
+    if root.is_symlink() or any(parent.is_symlink() for parent in root.parents):
+        raise CatalogError("invalid_path", "Authoring destination must not traverse symlinks.")
+    data = files("instruction_catalog").joinpath("data")
+    resources = {}
+    for name in ("catalog.json", "templates/base.md.j2", "blocks/fidelity.md.j2", "blocks/input_data.md.j2"):
+        target = root / name
+        if not target.exists():
+            resources[name] = data.joinpath(name).read_text(encoding="utf-8")
+    manifest = {
+        "schema_version": 1, "id": identifier, "title": identifier.replace("_", " ").title(),
+        "description": "TODO: specify the observable purpose and non-goals.", "status": "draft",
+        "default_profile": "medium",
+        "profiles": {"medium": {"description": "TODO: define the default behavior.", "template": f"templates/{identifier}.md.j2"}},
+        "dependencies": ["blocks/fidelity.md.j2", "blocks/input_data.md.j2", "templates/base.md.j2"],
+        "input_schema": {"type": "object", "additionalProperties": False, "required": ["content", "parameters"],
+                         "properties": {"content": {"type": "string", "minLength": 1, "pattern": "\\S"},
+                                        "parameters": {"type": "object", "additionalProperties": False, "properties": {}}}},
+        "output_contract": {"format": "text", "requirements": ["TODO: define output and insufficient-input behavior."]},
+        "cases": f"cases/{identifier}.json", "criteria": ["TODO: define observable acceptance criteria."]
+    }
+    cases = {"schema_version": 1, "instruction_id": identifier, "review_status": "draft", "cases": [
+        {"id": "example", "profile": "medium", "input": {"content": "Synthetic example to replace.", "parameters": {}},
+         "assertions": {"contains": [], "not_contains": []},
+         "rubric": [{"id": "behavior", "criterion": "TODO: replace with a reviewed observable criterion."}]}]}
+    resources[f"manifests/{identifier}.json"] = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
+    resources[f"cases/{identifier}.json"] = json.dumps(cases, ensure_ascii=False, indent=2) + "\n"
+    resources[f"templates/{identifier}.md.j2"] = ('{% extends "templates/base.md.j2" %}\n'
+        '{% block task %}\nTODO: define the task using the supplied JSON data.\n{% endblock %}\n')
+    for name in resources:
+        target = root / name
+        if target.exists():
+            raise CatalogError("already_exists", "Instruction draft would overwrite existing files.")
+        if any(parent.is_symlink() for parent in target.parents):
+            raise CatalogError("invalid_path", "Authoring destination must not traverse symlinks.")
+    root.mkdir(parents=True, exist_ok=True)
+    for name, text in resources.items():
+        target = root / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("x", encoding="utf-8", newline="\n") as stream:
+            stream.write(text)
+    return {"instruction_id": identifier, "status": "draft", "files": sorted(resources),
+            "message": "Fill all TODOs and review reference cases before evaluation."}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Author and inspect reusable instructions without calling a model.")
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("validate", "preview", "impact", "new", "list", "describe", "evaluate"):
+        command = sub.add_parser(name)
+        command.add_argument("--catalog", type=Path, help="Explicit authoring data directory; installed catalog by default.", required=name == "new")
+        if name in ("preview", "new", "describe", "evaluate"):
+            command.add_argument("instruction_id")
+        if name == "preview":
+            command.add_argument("--input", required=True, help="JSON object with content and parameters.")
+            command.add_argument("--profile", default="medium")
+        if name == "impact":
+            command.add_argument("paths", nargs="+", help="Changed paths relative to catalog data.")
+        if name == "evaluate":
+            command.add_argument("--outputs", required=True)
+            command.add_argument("--execution-profile", required=True)
+            command.add_argument("--review")
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "new":
+            result = new_instruction(args.catalog, args.instruction_id)
+        else:
+            catalog = Catalog.from_path(args.catalog) if args.catalog else Catalog()
+            if args.command == "list":
+                result = catalog.list_instructions()
+            elif args.command == "describe":
+                result = catalog.describe(args.instruction_id)
+            elif args.command == "validate":
+                result = {"valid": True, "catalog_version": catalog.version, "validation": "structural",
+                          "instructions": len(catalog.list_instructions()), "model_qualified": False,
+                          "drafts": [item["id"] for item in catalog.list_instructions() if item["status"] == "draft"]}
+            elif args.command == "impact":
+                result = {"affected_instructions": catalog.impact(args.paths)}
+            elif args.command == "preview":
+                value = read_json(args.input)
+                if type(value) is not dict or set(value) != {"content", "parameters"}:
+                    raise CatalogError("invalid_input", "Input file must contain exactly content and parameters.")
+                result = catalog.prepare(args.instruction_id, value["content"], value["parameters"], args.profile).to_dict()
+            else:
+                from .evaluation import evaluate
+                result = evaluate(catalog, args.instruction_id,
+                                  ExecutionProfile.from_dict(read_json(args.execution_profile)),
+                                  read_json(args.outputs), read_json(args.review) if args.review else None)
+        print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+        return 0
+    except CatalogError as exc:
+        print(json.dumps({"error": exc.to_dict()}, ensure_ascii=False), file=sys.stderr)
+        return 2
+    except (OSError, UnicodeError):
+        print(json.dumps({"error": {"code": "file_unavailable", "message": "An explicitly requested file cannot be read or written."}}), file=sys.stderr)
+        return 2

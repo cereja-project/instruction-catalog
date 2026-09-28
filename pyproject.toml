@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "instruction-catalog"
+version = "0.1.0.dev1"
+description = "Versioned reusable instructions, deterministic authoring, and execution contracts"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["Jinja2==3.1.6", "jsonschema==4.26.0"]
+
+[project.scripts]
+instruction-catalog = "instruction_catalog.cli:main"
+
+[dependency-groups]
+dev = ["pytest==9.0.2", "build==1.4.0"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/instruction_catalog"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

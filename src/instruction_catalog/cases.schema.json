@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "instruction_id", "review_status", "cases"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "instruction_id": {"type": "string"},
+    "review_status": {"enum": ["draft", "reviewed"]},
+    "reviewed_by": {"type": "string", "minLength": 1},
+    "cases": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "profile", "input", "assertions", "rubric"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+          "profile": {"enum": ["light", "medium", "deep"]},
+          "input": {"type": "object"},
+          "assertions": {
+            "type": "object", "additionalProperties": false, "required": ["contains", "not_contains"],
+            "properties": {
+              "contains": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+              "not_contains": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+            }
+          },
+          "rubric": {
+            "type": "array", "minItems": 1,
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["id", "criterion"],
+              "properties": {"id": {"type": "string", "minLength": 1}, "criterion": {"type": "string", "minLength": 1}}
+            }
+          }
+        }
+      }
+    }
+  },
+  "allOf": [{"if": {"properties": {"review_status": {"const": "reviewed"}}}, "then": {"required": ["reviewed_by"]}}]
+}

@@ -12,6 +12,8 @@ def test_planning_depth_changes_instructions_without_rendering_user_data():
     assert all(item.input_data["content"] == content for item in prepared)
     assert all("{{ private_data }}" not in item.instruction for item in prepared)
     assert catalog.describe("plan_task")["category"] == "planning"
+    assert catalog.describe("plan_task")["interaction"] == "guided_task"
+    assert catalog.describe("outline_text").get("interaction", "single_turn") == "single_turn"
 
 
 def test_expanded_recipes_remain_drafts_with_text_contracts():

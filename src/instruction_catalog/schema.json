@@ -17,6 +17,7 @@
     "criteria"
   ],
   "properties": {
+    "interaction": {"enum": ["single_turn", "guided_task"]},
     "schema_version": {
       "const": 1
     },

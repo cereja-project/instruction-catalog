@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
+  "interaction": "guided_task",
   "id": "plan_task",
   "title": "Planejar uma tarefa em conversa",
   "description": "Planejar uma tarefa em conversa a partir de conteudo autorizado, sem executar acoes externas.",

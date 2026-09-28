@@ -51,4 +51,4 @@ def test_module_cli_from_outside_repository(tmp_path):
     result = subprocess.run([sys.executable, "-m", "instruction_catalog", "validate"],
                             cwd=tmp_path, env=env, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout)["instructions"] == 3
+    assert json.loads(result.stdout)["instructions"] == 8

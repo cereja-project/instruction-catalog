@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0.dev3 (development)
+
+- Add draft guided planning with light, medium and deep profiles.
+- Add draft explanation, friendly rewriting, shortening and outlining instructions.
+- Add optional manifest categories while preserving text input/output contracts.
+- Structural checks and synthetic cases do not establish semantic model quality.
+
 ## 0.1.0.dev2
 
 - Add the draft `prepare_task` instruction for task rewriting, criterion mapping,

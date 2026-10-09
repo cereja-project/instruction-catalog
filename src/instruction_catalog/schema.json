@@ -17,7 +17,12 @@
     "criteria"
   ],
   "properties": {
-    "interaction": {"enum": ["single_turn", "guided_task"]},
+    "interaction": {
+      "enum": [
+        "single_turn",
+        "guided_task"
+      ]
+    },
     "schema_version": {
       "const": 1
     },
@@ -99,7 +104,21 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "json_schema": {
+          "type": "object"
+        },
+        "validator": {
+          "enum": [
+            "guided_task_v1",
+            "task_proposal_v1"
+          ]
         }
+      },
+      "dependentRequired": {
+        "validator": [
+          "json_schema"
+        ]
       }
     },
     "cases": {

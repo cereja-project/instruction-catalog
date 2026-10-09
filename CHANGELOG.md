@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0.dev4 (candidate, not published)
+
+- Honor each manifest's omitted profile default in the API and CLI; reject reserved authoring destinations before writing.
+- Protect prepared, execution and result JSON snapshots while retaining serializable fields and dataclass replacement.
+- Embed local output schemas for planning and task proposals; add pure `validate_output` with closed versioned invariants.
+- Bind review v2 to each effective case, rendered instruction, contract, execution profile and exact supplied response metadata.
+- Require shared and case rubrics; add focused synthetic cases and clarify consequential planning questions.
+- Smoke the actual wheel in a clean external environment on Python 3.11 in both CI operating systems.
+- All eight instructions remain drafts. Consumer upgrades, model qualification, approval and publication are separate pending decisions.
+
 ## 0.1.0.dev3 (development)
 
 - Add draft guided planning with light, medium and deep profiles.

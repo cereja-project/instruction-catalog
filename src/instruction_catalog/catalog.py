@@ -32,9 +32,11 @@ def loads(text: str):
         raise CatalogError("invalid_json", "JSON contains a nonfinite number.")
 
     try:
-        return json.loads(text, object_pairs_hook=pairs, parse_constant=invalid_constant)
+        return json_data(json.loads(text, object_pairs_hook=pairs, parse_constant=invalid_constant))
     except (ValueError, RecursionError) as exc:
         if isinstance(exc, CatalogError):
+            if exc.code == "invalid_input":
+                raise CatalogError("invalid_json", "JSON contains invalid or nonfinite data.") from None
             raise
         raise CatalogError("invalid_json", "Invalid JSON document.") from None
 
@@ -76,15 +78,17 @@ def _validate_json(schema: dict, instance, code: str, description: str) -> None:
         raise CatalogError(code, f"{description} violates schema rule {location}.")
 
 
-def _local_schema(schema) -> None:
+def _local_schema(schema, *, document_only: bool = False) -> None:
     if isinstance(schema, dict):
         for key, value in schema.items():
+            if document_only and key == "$id":
+                raise CatalogError("invalid_catalog", "Embedded output schemas cannot relocate document references.")
             if key in ("$ref", "$dynamicRef") and (not isinstance(value, str) or not value.startswith("#")):
-                raise CatalogError("invalid_catalog", "Input schemas may reference only the current document.")
-            _local_schema(value)
+                raise CatalogError("invalid_catalog", "Schemas may reference only the current document.")
+            _local_schema(value, document_only=document_only)
     elif isinstance(schema, list):
         for item in schema:
-            _local_schema(item)
+            _local_schema(item, document_only=document_only)
 
 
 class Catalog:
@@ -201,6 +205,15 @@ class Catalog:
                 or schema["properties"]["parameters"].get("type") != "object"
                 or schema["properties"]["parameters"].get("additionalProperties") is not False):
             raise CatalogError("invalid_catalog", "Input contract requires content and strict parameters objects.")
+        output_schema = manifest["output_contract"].get("json_schema")
+        if output_schema is not None:
+            _local_schema(output_schema, document_only=True)
+            try:
+                Draft202012Validator.check_schema(output_schema)
+            except SchemaError:
+                raise CatalogError("invalid_catalog", "Instruction output schema is invalid.") from None
+            if output_schema.get("type") != "object":
+                raise CatalogError("invalid_catalog", "Structured outputs require an object schema.")
         suite = self._json(manifest["cases"])
         _validate_json(self._case_schema, suite, "invalid_cases", "Reference cases")
         if suite["instruction_id"] != manifest["id"]:
@@ -210,9 +223,9 @@ class Catalog:
             if case["id"] in identifiers or case["profile"] not in manifest["profiles"]:
                 raise CatalogError("invalid_cases", "Case identifiers must be unique and use supported profiles.")
             identifiers.add(case["id"])
-            rubric_ids = [item["id"] for item in case["rubric"]]
+            rubric_ids = [item["id"] for item in suite.get("shared_rubric", []) + case["rubric"]]
             if len(set(rubric_ids)) != len(rubric_ids):
-                raise CatalogError("invalid_cases", "Rubric identifiers must be unique within each case.")
+                raise CatalogError("invalid_cases", "Shared and case rubric identifiers must be unique within each effective case.")
             _validate_json(schema, case["input"], "invalid_cases", "Case input")
 
     def _render(self, name: str, profile: str) -> str:
@@ -235,8 +248,10 @@ class Catalog:
         return deepcopy(self._manifests[instruction_id])
 
     def prepare(self, instruction_id: str, content: str, parameters: dict | None = None,
-                profile: str = "medium") -> PreparedTask:
+                profile: str | None = None) -> PreparedTask:
         manifest = self.describe(instruction_id)
+        if profile is None:
+            profile = manifest["default_profile"]
         if type(profile) is not str or profile not in manifest["profiles"]:
             raise CatalogError("unsupported_profile", "Requested depth profile is not supported by this instruction.")
         data = json_data({"content": content, "parameters": {} if parameters is None else parameters})
@@ -275,5 +290,5 @@ def describe(instruction_id: str) -> dict:
 
 
 def prepare(instruction_id: str, content: str, parameters: dict | None = None,
-            profile: str = "medium") -> PreparedTask:
+            profile: str | None = None) -> PreparedTask:
     return Catalog().prepare(instruction_id, content, parameters, profile)

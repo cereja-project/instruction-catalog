@@ -33,12 +33,17 @@ def outputs_for(catalog, instruction="translate_text"):
     }
 
 
-def review_for(catalog, instruction="translate_text"):
-    return {"reviewed_by": "Synthetic fixture reviewer", "cases": {
-        case["id"]: {item["id"]: {"passed": True, "note": "Synthetic assessment fixture only."}
-                     for item in case["rubric"]}
-        for case in catalog.cases(instruction)["cases"]
-    }}
+def review_for(catalog, instruction="translate_text", outputs=None):
+    execution = ExecutionProfile(model_id="synthetic-model", model_revision="test-revision",
+                                 tokenizer_id="synthetic-tokenizer", server_build="test-build",
+                                 chat_template="test-template", context_tokens=2048,
+                                 max_output_tokens=256, sampling={"temperature": 0})
+    report = evaluate(catalog, instruction, execution, outputs if outputs is not None else outputs_for(catalog, instruction))
+    return {"schema_version": 2, "reviewed_by": "Synthetic fixture reviewer", "cases": {
+        case["id"]: {"evidence_sha256": case["evidence_sha256"], "assessments": {
+            item["id"]: {"passed": True, "note": "Synthetic assessment fixture only."}
+            for item in case["human_review"]}}
+        for case in report["cases"]}}
 
 
 def reviewed_copy(catalog, instruction="translate_text", forbidden=None, reviewer="Synthetic case reviewer"):
@@ -94,8 +99,8 @@ def test_partial_review_stays_pending(catalog, execution_profile):
     catalog = reviewed_copy(catalog)
     review = review_for(catalog)
     first_case = next(iter(review["cases"]))
-    first_criterion = next(iter(review["cases"][first_case]))
-    del review["cases"][first_case][first_criterion]
+    first_criterion = next(iter(review["cases"][first_case]["assessments"]))
+    del review["cases"][first_case]["assessments"][first_criterion]
     report = evaluate(catalog, "translate_text", execution_profile, outputs_for(catalog), review)
     assert report["status"] == "pending_review"
     assert report["cases"][0]["human_review"][0]["status"] == "pending"
@@ -112,8 +117,8 @@ def test_blank_case_reviewer_prevents_qualification(catalog, execution_profile):
 def test_explicit_failed_review_blocks_even_when_all_objective_checks_pass(catalog, execution_profile):
     review = review_for(catalog)
     first_case = next(iter(review["cases"]))
-    first_criterion = next(iter(review["cases"][first_case]))
-    review["cases"][first_case][first_criterion]["passed"] = False
+    first_criterion = next(iter(review["cases"][first_case]["assessments"]))
+    review["cases"][first_case]["assessments"][first_criterion]["passed"] = False
     report = evaluate(catalog, "translate_text", execution_profile, outputs_for(catalog), review)
     assert report["status"] == "failed"
     assert report["cases"][0]["human_review"][0]["status"] == "failed"
@@ -132,12 +137,12 @@ def test_forbidden_substring_failure_and_success(catalog, execution_profile):
     catalog = reviewed_copy(catalog, forbidden="FORBIDDEN_MARKER")
     outputs = outputs_for(catalog)
     outputs["names_numbers_uncertainty"]["text"] += " FORBIDDEN_MARKER"
-    report = evaluate(catalog, "translate_text", execution_profile, outputs, review_for(catalog))
+    report = evaluate(catalog, "translate_text", execution_profile, outputs, review_for(catalog, outputs=outputs))
     assert report["status"] == "failed"
     check = next(item for item in report["cases"][0]["objective"] if item["kind"] == "not_contains")
     assert check["passed"] is False
     outputs["names_numbers_uncertainty"]["text"] = outputs["names_numbers_uncertainty"]["text"].replace("FORBIDDEN_MARKER", "forbidden_marker")
-    assert evaluate(catalog, "translate_text", execution_profile, outputs, review_for(catalog))["status"] == "criteria_passed"
+    assert evaluate(catalog, "translate_text", execution_profile, outputs, review_for(catalog, outputs=outputs))["status"] == "criteria_passed"
 
 
 @pytest.mark.parametrize("reason, text, completion", [
@@ -184,14 +189,14 @@ def test_review_requires_explicit_rubric_assessments(catalog, execution_profile,
     marker = "synthetic-private-value"
     review = review_for(catalog)
     case_id = next(iter(review["cases"]))
-    criterion_id = next(iter(review["cases"][case_id]))
-    assessment = review["cases"][case_id][criterion_id]
+    criterion_id = next(iter(review["cases"][case_id]["assessments"]))
+    assessment = review["cases"][case_id]["assessments"][criterion_id]
     if change == "blank_reviewer":
         review["reviewed_by"] = " "
     elif change == "extra_case":
         review["cases"][marker] = {}
     elif change == "extra_criterion":
-        review["cases"][case_id][marker] = {"passed": True, "note": marker}
+        review["cases"][case_id]["assessments"][marker] = {"passed": True, "note": marker}
     elif change == "self_score":
         assessment["self_score"] = 10
     elif change == "non_boolean":

@@ -1,0 +1,8 @@
+{
+  "understanding": "Build the requested tool.",
+  "questions": [],
+  "proposed_brief": "Build a tool with the requested behavior.",
+  "assumptions": [],
+  "tradeoffs": [],
+  "ready_for_review": true
+}

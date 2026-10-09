@@ -40,7 +40,7 @@ def test_public_catalog_contract():
     second = prepare("translate_text", "A different passage", {"target_language": "French"})
     assert first.instruction == second.instruction
     assert first.input_data != second.input_data
-    assert first.catalog_version == "0.1.0.dev3"
+    assert first.catalog_version == "0.1.0.dev4"
     assert len(first.provenance["templates"]) == 4
     assert all(len(value) == 64 for value in first.provenance["templates"].values())
     assert "catalog_version" not in first.instruction
@@ -181,3 +181,55 @@ def test_impact_includes_transitive_dependencies_and_exact_instruction():
     assert catalog.impact(["unrelated.md"]) == []
     with pytest.raises(CatalogError):
         catalog.impact(["../outside"])
+
+
+def default_catalog(single=False):
+    data = resources()
+    def change(manifest):
+        manifest["profiles"]["deep"] = manifest["profiles"]["medium"].copy()
+        manifest["default_profile"] = "deep"
+        if single:
+            del manifest["profiles"]["medium"]
+    change_manifest(data, change)
+    suite = json.loads(data["cases/translate_text.json"])
+    for case in suite["cases"]:
+        case["profile"] = "deep"
+    data["cases/translate_text.json"] = json.dumps(suite)
+    return Catalog(data)
+
+
+def test_omitted_profile_uses_manifest_default():
+    assert default_catalog().prepare("translate_text", "text", {"target_language": "en"}).profile == "deep"
+
+
+def test_explicit_profile_overrides_default():
+    assert default_catalog().prepare("translate_text", "text", {"target_language": "en"}, "medium").profile == "medium"
+    with pytest.raises(CatalogError) as error:
+        default_catalog().prepare("translate_text", "text", {"target_language": "en"}, "light")
+    assert error.value.code == "unsupported_profile"
+
+
+def test_single_deep_profile_accepts_omission():
+    assert default_catalog(single=True).prepare("translate_text", "text", {"target_language": "en"}).profile == "deep"
+
+
+@pytest.mark.parametrize("contract", [
+    {"validator": "guided_task_v1"},
+    {"json_schema": {"type": "object"}, "validator": "arbitrary.module"},
+    {"json_schema": {"type": "string"}},
+    {"json_schema": {"type": "object", "properties": {"field": {"type": "unknown"}}}},
+    {"json_schema": {"type": "object", "$ref": "https://example.invalid/schema"}},
+    {"json_schema": {"type": "object", "$defs": {"x": {"$id": "https://example.invalid/relocated", "type": "object"}}}},
+])
+def test_invalid_output_contract_is_rejected_offline(contract):
+    data = resources()
+    change_manifest(data, lambda manifest: manifest["output_contract"].update(contract))
+    with pytest.raises(CatalogError) as error:
+        Catalog(data)
+    assert error.value.code == "invalid_catalog"
+
+
+def test_strict_json_rejects_numeric_overflow():
+    with pytest.raises(CatalogError) as error:
+        loads('{"number":1e999}')
+    assert error.value.code == "invalid_json"

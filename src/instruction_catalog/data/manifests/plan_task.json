@@ -51,7 +51,98 @@
     "requirements": [
       "Preserve the supplied intent, facts, qualifications and unresolved decisions.",
       "Never claim external action, approval or validation that did not occur."
-    ]
+    ],
+    "json_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "understanding",
+        "questions",
+        "proposed_brief",
+        "assumptions",
+        "tradeoffs",
+        "ready_for_review"
+      ],
+      "properties": {
+        "understanding": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "question",
+              "reason",
+              "options"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              },
+              "question": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                },
+                "minItems": 0,
+                "maxItems": 4,
+                "uniqueItems": true
+              }
+            }
+          },
+          "minItems": 0,
+          "maxItems": 3
+        },
+        "proposed_brief": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40000
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "minItems": 0,
+          "maxItems": 30
+        },
+        "tradeoffs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "minItems": 0,
+          "maxItems": 20
+        },
+        "ready_for_review": {
+          "type": "boolean"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema"
+    },
+    "validator": "guided_task_v1"
   },
   "cases": "cases/plan_task.json",
   "criteria": [

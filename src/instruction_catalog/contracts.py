@@ -5,7 +5,7 @@ from __future__ import annotations
 from copy import deepcopy
 from dataclasses import asdict, dataclass, field
 import math
-from typing import Any
+from typing import Any, ClassVar
 
 from .errors import CatalogError
 
@@ -35,8 +35,27 @@ def _integer(value: Any, name: str, minimum: int) -> None:
         raise CatalogError("invalid_profile", f"{name} must be an integer >= {minimum}.")
 
 
+class _JsonSnapshot:
+    """Keep JSON privately; supported field reads return independent JSON copies.
+
+    Public dataclass fields retain their constructor, equality, asdict and
+    replace contracts. Private Python attributes are not a security boundary.
+    """
+    _json_fields: ClassVar[tuple[str, ...]] = ()
+
+    def _snapshot(self) -> None:
+        for name in self._json_fields:
+            object.__setattr__(self, "_" + name, json_data(getattr(self, name)))
+            object.__delattr__(self, name)
+
+    def __getattr__(self, name: str):
+        if name in self._json_fields:
+            return deepcopy(object.__getattribute__(self, "_" + name))
+        raise AttributeError(name)
+
+
 @dataclass(frozen=True)
-class PreparedTask:
+class PreparedTask(_JsonSnapshot):
     instruction_id: str
     catalog_version: str
     profile: str
@@ -44,13 +63,17 @@ class PreparedTask:
     input_data: dict
     output_contract: dict
     provenance: dict
+    _json_fields: ClassVar = ("input_data", "output_contract", "provenance")
+
+    def __post_init__(self) -> None:
+        self._snapshot()
 
     def to_dict(self) -> dict:
         return asdict(self)
 
 
 @dataclass(frozen=True)
-class ExecutionProfile:
+class ExecutionProfile(_JsonSnapshot):
     model_id: str
     model_revision: str
     tokenizer_id: str
@@ -60,6 +83,7 @@ class ExecutionProfile:
     max_output_tokens: int
     safety_margin_tokens: int = 64
     sampling: dict = field(default_factory=dict)
+    _json_fields: ClassVar = ("sampling",)
 
     def __post_init__(self) -> None:
         for name in ("model_id", "model_revision", "tokenizer_id", "server_build", "chat_template"):
@@ -69,7 +93,7 @@ class ExecutionProfile:
         _integer(self.safety_margin_tokens, "safety_margin_tokens", 0)
         if type(self.sampling) is not dict:
             raise CatalogError("invalid_profile", "sampling must be a JSON object.")
-        object.__setattr__(self, "sampling", json_data(self.sampling))
+        self._snapshot()
 
     @classmethod
     def from_dict(cls, value: dict) -> ExecutionProfile:
@@ -133,7 +157,7 @@ def check_budget(measurement: TokenMeasurement, execution_profile: ExecutionProf
 
 
 @dataclass(frozen=True)
-class ExecutionResult:
+class ExecutionResult(_JsonSnapshot):
     instruction_id: str
     catalog_version: str
     profile: str
@@ -143,6 +167,10 @@ class ExecutionResult:
     finish_reason: str | None
     usage: dict | None
     execution_profile: dict
+    _json_fields: ClassVar = ("usage", "execution_profile")
+
+    def __post_init__(self) -> None:
+        self._snapshot()
 
     def to_dict(self) -> dict:
         return asdict(self)

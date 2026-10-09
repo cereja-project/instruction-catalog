@@ -29,13 +29,13 @@ def change_manifest(data, change):
 
 
 def test_public_catalog_contract():
-    assert [item["id"] for item in list_instructions()] == ["summarize_text", "translate_text"]
+    assert [item["id"] for item in list_instructions()] == ["prepare_task", "summarize_text", "translate_text"]
     assert describe("translate_text")["status"] == "draft"
     first = prepare("translate_text", "Alice may deliver 14 sensors.", {"target_language": "Portuguese"})
     second = prepare("translate_text", "A different passage", {"target_language": "French"})
     assert first.instruction == second.instruction
     assert first.input_data != second.input_data
-    assert first.catalog_version == "0.1.0.dev1"
+    assert first.catalog_version == "0.1.0.dev2"
     assert len(first.provenance["templates"]) == 4
     assert all(len(value) == 64 for value in first.provenance["templates"].values())
     assert "catalog_version" not in first.instruction
@@ -169,10 +169,10 @@ def test_strict_json(value):
 
 def test_impact_includes_transitive_dependencies_and_exact_instruction():
     catalog = Catalog()
-    assert catalog.impact(["blocks/fidelity.md.j2"]) == ["summarize_text", "translate_text"]
+    assert catalog.impact(["blocks/fidelity.md.j2"]) == ["prepare_task", "summarize_text", "translate_text"]
     assert catalog.impact(["templates/translate_text.md.j2"]) == ["translate_text"]
     assert catalog.impact(["cases/summarize_text.json"]) == ["summarize_text"]
-    assert catalog.impact(["catalog.json"]) == ["summarize_text", "translate_text"]
+    assert catalog.impact(["catalog.json"]) == ["prepare_task", "summarize_text", "translate_text"]
     assert catalog.impact(["unrelated.md"]) == []
     with pytest.raises(CatalogError):
         catalog.impact(["../outside"])

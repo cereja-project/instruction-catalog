@@ -1,7 +1,7 @@
 # Instruction Catalog
 
 Reusable, versioned text instructions and a deterministic authoring kit for Python 3.11+.
-The initial development version is `0.1.0.dev1`. Its translation and summary instructions
+The current development version is `0.1.0.dev2`. Its translation, summary and task preparation instructions
 are **drafts**, with synthetic reference cases awaiting human review and model evaluation.
 
 The package receives text already authorized by the caller. It does not fetch websites,
@@ -20,7 +20,9 @@ uv build
 ```
 
 Install the resulting wheel in each consumer's environment. Gerando and colab-agents
-pin `instruction-catalog==0.1.0.dev1` through their `instructions` extra.
+pin a tested catalog version through their `instructions` extra. Task preparation
+requires `instruction-catalog==0.1.0.dev2`; existing dev1 consumers retain their
+translation and summary behavior until explicitly upgraded.
 The package is not published to PyPI. Python 3.10 is unsupported.
 
 ## Prepare a task

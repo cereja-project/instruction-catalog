@@ -1,8 +1,10 @@
 # Instruction Catalog
 
 Reusable, versioned text instructions and a deterministic authoring kit for Python 3.11+.
-The current development version is `0.1.0.dev2`. Its translation, summary and task preparation instructions
-are **drafts**, with synthetic reference cases awaiting human review and model evaluation.
+The current development version is `0.1.0.dev3`. All eight instructions are **drafts**,
+with synthetic reference cases awaiting human review and model evaluation: translation,
+summary, task preparation, guided planning, explanation, friendly rewriting, shortening
+and outlining.
 
 The package receives text already authorized by the caller. It does not fetch websites,
 call models, run tools, read project documents, discover credentials, or retain conversations.
@@ -20,9 +22,9 @@ uv build
 ```
 
 Install the resulting wheel in each consumer's environment. Gerando and colab-agents
-pin a tested catalog version through their `instructions` extra. Task preparation
-requires `instruction-catalog==0.1.0.dev2`; existing dev1 consumers retain their
-translation and summary behavior until explicitly upgraded.
+pin a catalog version through their `instructions` extra. Guided planning requires
+`instruction-catalog==0.1.0.dev3`; task preparation was introduced in dev2.
+Consumers retain their installed behavior until explicitly upgraded and validated.
 The package is not published to PyPI. Python 3.10 is unsupported.
 
 ## Prepare a task
@@ -36,7 +38,9 @@ assert task.profile == "medium"
 # Serialize task.input_data as user data, without rendering it as a template.
 ```
 
-Both pilot instructions support `medium` only. Unsupported profiles are errors.
+`plan_task` supports `light`, `medium` and `deep`. Other instructions support
+`medium` only. Unsupported profiles are errors. Planning returns a textual JSON
+proposal; the consumer validates its schema and owns the conversation and approval.
 Catalog version, depth profile, and model execution profile are separate concepts.
 
 ## Author and preview

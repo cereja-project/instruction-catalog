@@ -18,12 +18,16 @@ src/instruction_catalog/data/
 
 Run `instruction-catalog new ID --catalog DIRECTORY` to create a deterministic draft.
 For an existing checkout, select `src/instruction_catalog/data` explicitly. The command
-reuses existing common files and refuses to replace an instruction. Its TODOs are
+reuses existing common files and refuses to replace an instruction. `base` is reserved;
+planned destination collisions are rejected before creating directories. This is not a
+filesystem transaction or a guarantee against concurrent filesystem changes. Its TODOs are
 intentional: a scaffold cannot supply a reviewed behavioral contract.
 
 The manifest must declare a strict JSON input schema with `content` and `parameters`.
 Reject unknown fields. Define observable output requirements and insufficient-information
-behavior. Declare each supported depth profile; the initial profiles are `medium` only.
+behavior. Declare each supported depth profile and a supported `default_profile`.
+Omitted/`None` API profiles and omitted CLI `--profile` use that default; an explicit
+unsupported profile is an error. Bundled defaults remain `medium`.
 The `dependencies` list is the complete transitive graph below the profile root templates.
 The validator checks it against actual includes and the single inheritance level.
 
@@ -61,3 +65,30 @@ dependent instruction even when its individual manifest is unchanged.
 Install a previously validated wheel and restore the consumer's exact version pin to
 roll back. Re-run integration checks for its contract. Creating a remote repository,
 publishing a wheel, tagging, or merging is a separate maintainer action.
+
+## Structured textual output
+
+`output_contract.format` remains `text`. An optional `json_schema` embeds an object
+schema using Draft 2020-12 and document-local references. `$id` relocation and external
+references are rejected. An optional `validator` requires that schema and accepts only
+`guided_task_v1` or `task_proposal_v1`. These identifiers select pure built-in invariants,
+never imports or callbacks. Custom contracts without an identifier use only their schema.
+
+Use `validate_output(prepared_task, text=raw_response)`. Plain-text contracts return
+`None`; structured contracts return independently owned JSON. Invalid output raises
+`CatalogError` with `invalid_output` and no source content. Markdown fences, extra text,
+duplicate keys, nonfinite values and numeric overflow are rejected, without repair.
+`make_result` still describes transport completion, not structural validity or approval.
+
+Planning uses string alternatives, unique question IDs, zero to three questions and
+zero to four alternatives each. A ready proposal needs no questions and a nonblank brief.
+An unready brief with no questions is permitted by the catalog (see consumer compatibility).
+Task proposals require covered requirement/criterion IDs, automated and manual methods,
+positive integer budgets and portable noncolliding file maps. Candidate code and controls
+remain data; structural validity does not demonstrate their behavioral correctness.
+
+`content` remains a generic nonempty string. Its optional planning/history envelope is
+owned by the consumer, as documented in [consumers](consumers.md). No mandatory internal
+JSON input migration is introduced. JSON fields of public snapshots return independent
+copies; constructor names, equality, `dataclasses.replace` and `to_dict()` remain usable.
+Private Python attribute manipulation is outside this public integrity guarantee.

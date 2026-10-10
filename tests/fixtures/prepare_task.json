@@ -1,0 +1,51 @@
+{
+  "objective": "Add signed integers.",
+  "instructions": "Implement add(a, b) in solution.py.",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "Add integers."
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "requirement_ids": [
+        "R1"
+      ],
+      "description": "Signed and zero sums are correct.",
+      "method": "automated"
+    }
+  ],
+  "validation_plan": [
+    {
+      "criterion_ids": [
+        "AC1"
+      ],
+      "procedure": "Check 2+3, -3+1 and 0+0 independently.",
+      "expected_result": "5, -2, 0"
+    }
+  ],
+  "assumptions": [],
+  "open_questions": [],
+  "template_files": {
+    "solution.py": "def add(a, b):\n    return None\n"
+  },
+  "verifier_code": "def verify_solution(workspace_dir):\n    raise RuntimeError(\"Review before execution\")\n",
+  "positive_reference_files": {
+    "solution.py": "def add(a, b):\n    return a + b\n"
+  },
+  "negative_controls": [
+    {
+      "name": "subtract",
+      "files": {
+        "solution.py": "def add(a, b):\n    return a - b\n"
+      }
+    }
+  ],
+  "budget": {
+    "max_model_calls": 25,
+    "max_tokens": 100000,
+    "max_verification_attempts": 3
+  }
+}

@@ -22,12 +22,17 @@ def read_json(path: str | Path):
 
 
 def new_instruction(root: Path, identifier: str) -> dict:
-    if not re.fullmatch(r"[a-z][a-z0-9_]*", identifier):
+    if identifier == "base" or not re.fullmatch(r"[a-z][a-z0-9_]*", identifier):
         raise CatalogError("invalid_identifier", "Use a lowercase instruction identifier with letters, digits, or underscores.")
     # The creator writes only a deterministic draft and never overwrites a file.
     if root.is_symlink() or any(parent.is_symlink() for parent in root.parents):
         raise CatalogError("invalid_path", "Authoring destination must not traverse symlinks.")
     data = files("instruction_catalog").joinpath("data")
+    destinations = ["catalog.json", "templates/base.md.j2", "blocks/fidelity.md.j2",
+                    "blocks/input_data.md.j2", f"manifests/{identifier}.json",
+                    f"cases/{identifier}.json", f"templates/{identifier}.md.j2"]
+    if len(set(destinations)) != len(destinations):
+        raise CatalogError("invalid_identifier", "Instruction destinations must be distinct.")
     resources = {}
     for name in ("catalog.json", "templates/base.md.j2", "blocks/fidelity.md.j2", "blocks/input_data.md.j2"):
         target = root / name
@@ -79,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
             command.add_argument("instruction_id")
         if name == "preview":
             command.add_argument("--input", required=True, help="JSON object with content and parameters.")
-            command.add_argument("--profile", default="medium")
+            command.add_argument("--profile")
         if name == "impact":
             command.add_argument("paths", nargs="+", help="Changed paths relative to catalog data.")
         if name == "evaluate":

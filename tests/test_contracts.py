@@ -63,3 +63,29 @@ def test_tool_requests_rejected(reason, tools):
 def test_empty_or_reasoning_only_completion_is_incomplete(text):
     result = make_result(prepare("summarize_text", "x"), profile(), text=text, finish_reason="stop")
     assert result.status == "incomplete"
+
+
+@pytest.mark.parametrize("kind", ["task", "profile", "result"])
+def test_json_snapshots_are_independent_and_serializable(kind):
+    import json
+    from instruction_catalog import PreparedTask
+    original = {"nested": [1, {"value": "before"}]}
+    task = PreparedTask("test", "1.0.0", "medium", "instruction", original, original, original)
+    execution = replace(profile(), sampling=original)
+    result = make_result(task, execution, text="response", finish_reason="stop", usage=original)
+    snapshot, fields = {"task": (task, ["input_data", "output_contract", "provenance"]),
+                        "profile": (execution, ["sampling"]),
+                        "result": (result, ["usage", "execution_profile"])}[kind]
+    before = snapshot.to_dict()
+    original["nested"][1]["value"] = "after"
+    assert snapshot.to_dict() == before
+    for name in fields:
+        value = getattr(snapshot, name)
+        value.clear()
+        assert getattr(snapshot, name) == before[name]
+    exported = snapshot.to_dict()
+    for name in fields:
+        exported[name].clear()
+    assert snapshot.to_dict() == before
+    assert replace(snapshot) == snapshot
+    assert json.loads(json.dumps(snapshot.to_dict(), allow_nan=False)) == before

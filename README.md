@@ -1,7 +1,7 @@
 # Instruction Catalog
 
 Reusable, versioned text instructions and a deterministic authoring kit for Python 3.11+.
-The current development version is `0.1.0.dev3`. All eight instructions are **drafts**,
+The current development candidate is `0.1.0.dev4`. All eight instructions are **drafts**,
 with synthetic reference cases awaiting human review and model evaluation: translation,
 summary, task preparation, guided planning, explanation, friendly rewriting, shortening
 and outlining.
@@ -17,8 +17,9 @@ uv sync --locked
 uv run --locked instruction-catalog validate
 uv run --locked instruction-catalog list
 uv run --locked instruction-catalog describe translate_text
-uv run --locked pytest -q
+uv run --locked pytest --ignore=tests/test_wheel_smoke.py -q
 uv build
+uv run --locked pytest tests/test_wheel_smoke.py -q
 ```
 
 Install the resulting wheel in each consumer's environment. Gerando and colab-agents
@@ -40,7 +41,8 @@ assert task.profile == "medium"
 
 `plan_task` supports `light`, `medium` and `deep`. Other instructions support
 `medium` only. Unsupported profiles are errors. Planning returns a textual JSON
-proposal; the consumer validates its schema and owns the conversation and approval.
+proposal. `validate_output(task, text=response)` checks the embedded JSON schema and
+versioned invariants without executing code. The consumer owns conversation and approval.
 Catalog version, depth profile, and model execution profile are separate concepts.
 
 ## Author and preview
@@ -88,8 +90,14 @@ fallback, model download, or model switch is performed by this pilot.
 
 `make_result` rejects structured tool calls and labels empty or non-`stop` completion as
 `incomplete`. Missing usage is `null`, never an invented zero. A completed response
-is not a semantic quality certificate. Arbitrary text may contain sensitive data;
+is not a structural or semantic quality certificate. Prepared tasks, execution profiles
+and results expose independent JSON copies, preserving validated snapshots. Arbitrary text may contain sensitive data;
 this package does not scrub secrets or configure consumer/server logging.
+
+Offline reviews and reports now use schema version 2 with per-case evidence digests.
+Legacy reviews require a fresh explicit review; they are never silently promoted.
+Consumer pin upgrades, real-model qualification and package publication remain pending.
+See the [implementation record](docs/plans/2026-10-09-contract-integrity.md).
 
 See [evaluation](docs/evaluation.md), [authoring](docs/authoring.md), and
 [consumer setup](docs/consumers.md) for the qualification and integration boundaries.

@@ -5,23 +5,266 @@
   "description": "Rewrite supplied intent as a draft task with mapped criteria, candidate validation code and positive and negative controls. No code is executed or approved.",
   "status": "draft",
   "default_profile": "medium",
-  "profiles": {"medium": {"description": "A compact, reviewable JSON task proposal with concrete validation controls.", "template": "templates/prepare_task.md.j2"}},
-  "dependencies": ["templates/base.md.j2", "blocks/input_data.md.j2", "blocks/fidelity.md.j2"],
+  "profiles": {
+    "medium": {
+      "description": "A compact, reviewable JSON task proposal with concrete validation controls.",
+      "template": "templates/prepare_task.md.j2"
+    }
+  },
+  "dependencies": [
+    "templates/base.md.j2",
+    "blocks/input_data.md.j2",
+    "blocks/fidelity.md.j2"
+  ],
   "input_schema": {
     "type": "object",
     "properties": {
-      "content": {"type": "string", "minLength": 1, "pattern": "\\S"},
-      "parameters": {"type": "object", "properties": {}, "additionalProperties": false}
+      "content": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      },
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
     },
-    "required": ["content", "parameters"],
+    "required": [
+      "content",
+      "parameters"
+    ],
     "additionalProperties": false
   },
-  "output_contract": {"format": "text", "requirements": [
-    "Return one JSON object matching the documented task proposal schema, without fences or surrounding prose.",
-    "Preserve intent and distinguish proposed assumptions from unresolved decisions and authorized requirements.",
-    "Map every requirement to independent observable criteria, with actual candidate verifier code and separate positive and negative fixtures.",
-    "Never claim execution, approval, model qualification or successful validation. Candidate code remains data."
-  ]},
+  "output_contract": {
+    "format": "text",
+    "requirements": [
+      "Return one JSON object matching the documented task proposal schema, without fences or surrounding prose.",
+      "Preserve intent and distinguish proposed assumptions from unresolved decisions and authorized requirements.",
+      "Map every requirement to independent observable criteria, with actual candidate verifier code and separate positive and negative fixtures.",
+      "Never claim execution, approval, model qualification or successful validation. Candidate code remains data."
+    ],
+    "json_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "objective",
+        "instructions",
+        "requirements",
+        "acceptance_criteria",
+        "validation_plan",
+        "assumptions",
+        "open_questions",
+        "template_files",
+        "verifier_code",
+        "positive_reference_files",
+        "negative_controls",
+        "budget"
+      ],
+      "properties": {
+        "objective": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "instructions": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "requirements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "text"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "acceptance_criteria": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "requirement_ids",
+              "description",
+              "method"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "requirement_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                },
+                "minItems": 1
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "method": {
+                "enum": [
+                  "automated",
+                  "manual"
+                ]
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "validation_plan": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "criterion_ids",
+              "procedure",
+              "expected_result"
+            ],
+            "properties": {
+              "criterion_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                },
+                "minItems": 1
+              },
+              "procedure": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "expected_result": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "open_questions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "template_files": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 200000
+          }
+        },
+        "verifier_code": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "positive_reference_files": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 200000
+          }
+        },
+        "negative_controls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "files"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "files": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": {
+                  "type": "string",
+                  "maxLength": 200000
+                }
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max_model_calls",
+            "max_tokens",
+            "max_verification_attempts"
+          ],
+          "properties": {
+            "max_model_calls": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_tokens": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_verification_attempts": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema"
+    },
+    "validator": "task_proposal_v1"
+  },
   "cases": "cases/prepare_task.json",
   "criteria": [
     "The JSON proposal preserves requested behavior and exposes consequential ambiguities.",

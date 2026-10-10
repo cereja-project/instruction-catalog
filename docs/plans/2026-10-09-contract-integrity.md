@@ -2,9 +2,9 @@
 
 Reviewed request: `instruction-catalog-plano-dev4.md`, dated 2026-10-09. Baseline:
 [`e0a358cd63350b8dadbd92ae59dcd99daa9162d4`](https://github.com/cereja-project/instruction-catalog/commit/e0a358cd63350b8dadbd92ae59dcd99daa9162d4).
-The implementation request authorizes local engineering. Issue publication was rejected
-by host approval review; this file is the persistent local work record pending publication.
-No EDD registry or consumer repository is changed. The source checkout's existing branch
+Engineering tracking: [issue #3](https://github.com/cereja-project/instruction-catalog/issues/3).
+The maintainer authorized branch/issue/PR delivery to the verified private repository on
+2026-10-09. No EDD registry or consumer repository is changed. The source checkout's existing branch
 is preserved; this change uses `cerejo/contract-integrity-dev4` from the baseline.
 
 ## Reviewed decisions
@@ -60,8 +60,8 @@ frozen human-reviewed criteria and a repetition policy. No model has been qualif
 T11 engineering readiness, consumer compatibility, qualification and publication must
 be reported separately. No merge, tag, release or publication approval is claimed.
 
-Next: obtain authorization for remote issue/branch/PR delivery, run its CI, then scope
-the required adapter/pin changes and model qualification. Continue from this worktree
+Next: verify the implementation PR and its CI, then scope the required adapter/pin
+changes and model qualification under their own acceptance. Continue from this worktree
 and its local verification receipt; no separate application chat is needed for code review.
 
 ## Artifact identity and rollback
@@ -71,6 +71,6 @@ Reconstructed dev3 baseline wheel SHA-256: `3f04afe86ddeaf1302921bf43f08a5ec5b81
 Both are retained locally; the baseline wheel comes from the exact Git archive and is
 not represented as a previously distributed binary. Engineering tests and wheel checks
 are observed on Windows only. Ubuntu and the rest of the configured matrix await CI.
-Consumer compatibility is partial, behavioral qualification is pending, and approval/
-publication are absent. Preserve legacy review files and verify an older consumer pin's
+Consumer compatibility is partial and behavioral qualification is pending. Remote code
+delivery is authorized; merge, release approval and package publication remain absent. Preserve legacy review files and verify an older consumer pin's
 contract before rollback; a new review file cannot be silently interpreted by an old evaluator.

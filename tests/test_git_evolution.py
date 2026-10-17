@@ -228,7 +228,7 @@ def test_git_blobs_preserve_accepted_content_despite_archive_attributes(reposito
 def test_local_autocrlf_configuration_does_not_transform_accepted_blobs(repository):
     root, manifest, _ = repository
     path = root / manifest["instructions"][0]["entrypoint"]
-    path.write_bytes(path.read_text(encoding="utf-8").encode("utf-8"))
+    path.write_bytes(b"Accepted LF-only instruction fixture.\n")
     write_lock(root)
     base = commit(root)
     git(root, "config", "core.autocrlf", "true")

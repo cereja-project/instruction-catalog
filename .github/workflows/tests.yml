@@ -3,6 +3,52 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  evolution:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install uv==0.12.15
+      - run: uv sync --locked
+      - name: Verify evolution against the accepted revision
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          REF_NAME: ${{ github.ref_name }}
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          candidate="$(git rev-parse --verify 'HEAD^{commit}')"
+          if [[ "$candidate" != "$CANDIDATE_SHA" ]]; then
+            echo "Instruction candidate does not match the event SHA." >&2
+            exit 1
+          fi
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            base="$PR_BASE_SHA"
+          elif [[ "$EVENT_NAME" == "push" && "$REF_NAME" == "$DEFAULT_BRANCH" ]]; then
+            base="$BEFORE_SHA"
+          else
+            base="$(git rev-parse --verify "refs/remotes/origin/$DEFAULT_BRANCH^{commit}")"
+          fi
+          if [[ ! "$base" =~ ^[0-9a-f]{40}$ || "$base" =~ ^0+$ ]]; then
+            echo "A complete accepted commit is required; bootstrap must be reviewed explicitly." >&2
+            exit 1
+          fi
+          printf 'Candidate: `%s`\n\nAccepted instruction revision: `%s`\n' "$candidate" "$base" >> "$GITHUB_STEP_SUMMARY"
+          uv run --locked instruction-catalog verify-git-evolution \
+            --repository . --base-revision "$base" --consumer instruction-catalog \
+            --catalog src/instruction_catalog/data \
+            | tee "$RUNNER_TEMP/instruction-evolution.json"
+          cat "$RUNNER_TEMP/instruction-evolution.json" >> "$GITHUB_STEP_SUMMARY"
   test:
     strategy:
       fail-fast: false
@@ -12,6 +58,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}

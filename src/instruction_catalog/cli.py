@@ -12,7 +12,8 @@ import sys
 from .catalog import Catalog, loads
 from .contracts import ExecutionProfile
 from .errors import CatalogError
-from .sources import InstructionSource, _ordinary_path, compare_locks, create_lock, verify_lock
+from .sources import (InstructionSource, _ordinary_path, compare_locks, create_lock,
+                      verify_evolution, verify_lock)
 
 
 def read_json(path: str | Path):
@@ -78,7 +79,7 @@ def new_instruction(root: Path, identifier: str) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Author and inspect reusable instructions without calling a model.")
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("source", "lock", "verify-lock"):
+    for name in ("source", "lock", "verify-lock", "verify-evolution"):
         command = sub.add_parser(name)
         location = command.add_mutually_exclusive_group()
         location.add_argument("--source", type=Path, help="Owner's directory containing instructions.json.")
@@ -93,6 +94,17 @@ def main(argv: list[str] | None = None) -> int:
         if name == "verify-lock":
             command.add_argument("lock_file", type=Path)
             command.add_argument("--consumer", required=True)
+        if name == "verify-evolution":
+            command.add_argument("previous_file", type=Path, help="Explicit accepted consumer lock.")
+            command.add_argument("--consumer", required=True)
+    command = sub.add_parser("verify-git-evolution")
+    command.add_argument("--repository", type=Path, default=Path("."))
+    command.add_argument("--base-revision", required=True, help="Explicit accepted Git commit revision.")
+    command.add_argument("--consumer", required=True)
+    location = command.add_mutually_exclusive_group(required=True)
+    location.add_argument("--catalog", type=Path, help="Repository-relative template catalog directory.")
+    location.add_argument("--source", type=Path, help="Repository-relative owner instruction directory.")
+    command.add_argument("--lock", type=Path, help="Repository-relative lock to verify in both snapshots.")
     command = sub.add_parser("compare-locks")
     command.add_argument("before", type=Path)
     command.add_argument("after", type=Path)
@@ -112,13 +124,15 @@ def main(argv: list[str] | None = None) -> int:
             command.add_argument("--review")
     args = parser.parse_args(argv)
     try:
-        if args.command in ("source", "lock", "verify-lock"):
+        if args.command in ("source", "lock", "verify-lock", "verify-evolution"):
             source = InstructionSource.from_path(args.source) if args.source else (Catalog.from_path(args.catalog) if args.catalog else Catalog())
             references = source.references(args.ids)
             if args.command == "source":
                 result = {"instructions": references, "verification": "declared_identity_and_resources", "model_qualified": False}
             elif args.command == "verify-lock":
                 result = verify_lock(read_json(args.lock_file), references, consumer=args.consumer)
+            elif args.command == "verify-evolution":
+                result = verify_evolution(read_json(args.previous_file), references, consumer=args.consumer)
             else:
                 result = create_lock(args.consumer, references,
                                      previous=read_json(args.previous) if args.previous else None,
@@ -129,6 +143,10 @@ def main(argv: list[str] | None = None) -> int:
                     raise CatalogError("invalid_path", "Lock destination must not traverse symlinks.")
                 with args.output.open("x", encoding="utf-8", newline="\n") as stream:
                     stream.write(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
+        elif args.command == "verify-git-evolution":
+            from .git_evolution import verify_git_evolution
+            result = verify_git_evolution(args.repository, args.base_revision, consumer=args.consumer,
+                                          catalog=args.catalog, source=args.source, lock=args.lock)
         elif args.command == "compare-locks":
             result = compare_locks(read_json(args.before), read_json(args.after))
         elif args.command == "new":

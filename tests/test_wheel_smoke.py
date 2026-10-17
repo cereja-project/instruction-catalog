@@ -45,6 +45,9 @@ for item in catalog.list_instructions():
 assert pairs == 10
 lock = api.create_lock("wheel-smoke", catalog.references())
 assert api.verify_lock(lock, catalog.references(), consumer="wheel-smoke")["valid"]
+assert api.verify_evolution(lock, catalog.references())["consumer_accepted"] is False
+from instruction_catalog.git_evolution import verify_git_evolution
+assert callable(verify_git_evolution)
 assert catalog.prepare("summarize_text", "data").provenance["identity"] == catalog.reference("summarize_text")
 for schema in ("schema.json", "cases.schema.json", "instruction-source.schema.json", "consumer-lock.schema.json"):
     assert json.loads(files("instruction_catalog").joinpath(schema).read_text(encoding="utf-8"))

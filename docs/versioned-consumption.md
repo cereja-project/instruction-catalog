@@ -104,6 +104,60 @@ contracts and effective resources. New upstream instructions are not implicitly
 consumed. Missing, altered or duplicated entries fail instead of falling back.
 Loaded sources/catalogs are snapshots: verify and prepare/load using the same object.
 
+## Automatic evolution checks
+
+Snapshot verification checks correspondence with a lock. It cannot establish
+that a contributor preserved the preceding identity when regenerating that lock.
+`verify_evolution(previous_lock, references, consumer=...)` checks that transition
+in memory using the same rules as `create_lock(previous=...)`. The read-only CLI
+equivalent is:
+
+```console
+instruction-catalog verify-evolution accepted.lock.json --consumer example-app --source /explicit/candidate-owner
+```
+
+For CI, use an explicit full accepted commit from the same Git repository:
+
+```console
+instruction-catalog verify-git-evolution --repository . --base-revision FULL_ACCEPTED_COMMIT --consumer instruction-catalog --catalog src/instruction_catalog/data
+instruction-catalog verify-git-evolution --repository . --base-revision FULL_ACCEPTED_COMMIT --consumer cerejo-plugin --source . --lock instructions.lock.json
+```
+
+The Git command reads accepted blobs into memory without checking out, importing
+or executing old code, fetching a repository, extracting an archive to disk or
+rewriting a lock. The current parser reads both snapshots. With `--lock`, both
+locks must match their actual source declarations and complete resource sets
+before evolution is checked. Missing commits, declarations, resources or required
+locks fail. Accepted blobs are read without export attributes or worktree newline
+conversion; links and unsafe paths are rejected.
+
+CI checks the explicit PR head against `pull_request.base.sha`. On a push to the
+default branch it uses the previous tip (`before`). On a work-branch push, it
+resolves the remote default branch once to a full commit, rather than treating an
+unreviewed predecessor as accepted. The selected base is reported in the job
+summary. An absent or all-zero base fails with an explicit bootstrap requirement;
+there is no automatic skip for an initial or incomplete history. The plugin uses
+the same rule for PRs/pushes and the resolved default branch for manual runs.
+
+Changed content, resource paths/sets, ownership, kind or contract cannot reuse
+the instruction version in the compared base. Changed contracts cannot reuse its
+`contract_version`, even when the instruction version changes. Correctly versioned
+changes pass technical verification and report contract/owner/removal changes as
+`review_required`; additions and removals remain explicit in `changes`. This
+does not supply the acknowledgements required by candidate creation, establish
+semantic compatibility, select new consumer instructions or approve adoption.
+`create_lock` and its explicit change flags retain their existing behavior.
+
+This is a comparison with one accepted revision, not a ledger of every version
+ever used. It cannot detect divergent reuse of an older version absent from that
+base, including removal followed by later reintroduction. Version ordering is not
+enforced: restoring a coherent prior source/declaration/lock remains possible.
+Dependency completeness remains the owner's responsibility. Hashes do not inspect
+undeclared resources, qualify model behavior or authenticate the canonical owner.
+The candidate owns its parser and workflow, so this CI guard is not an independent
+security boundary against a maintainer who changes the checker or required jobs.
+Repository protection and human review remain separate controls.
+
 ## Recovery and integration boundaries
 
 Restore the preceding consumer commit (or revert the complete upgrade commit),

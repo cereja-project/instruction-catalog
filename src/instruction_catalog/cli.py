@@ -12,6 +12,7 @@ import sys
 from .catalog import Catalog, loads
 from .contracts import ExecutionProfile
 from .errors import CatalogError
+from .sources import InstructionSource, _ordinary_path, compare_locks, create_lock, verify_lock
 
 
 def read_json(path: str | Path):
@@ -77,6 +78,24 @@ def new_instruction(root: Path, identifier: str) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Author and inspect reusable instructions without calling a model.")
     sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("source", "lock", "verify-lock"):
+        command = sub.add_parser(name)
+        location = command.add_mutually_exclusive_group()
+        location.add_argument("--source", type=Path, help="Owner's directory containing instructions.json.")
+        location.add_argument("--catalog", type=Path, help="Explicit template catalog; installed catalog by default.")
+        command.add_argument("--instruction", action="append", dest="ids", help="Select consumed IDs; repeat for multiple instructions.")
+        if name == "lock":
+            command.add_argument("--consumer", required=True)
+            command.add_argument("--output", type=Path, required=True, help="New candidate file; existing files are never overwritten.")
+            command.add_argument("--previous", type=Path)
+            command.add_argument("--allow-contract-change", action="store_true")
+            command.add_argument("--allow-origin-change", action="store_true")
+        if name == "verify-lock":
+            command.add_argument("lock_file", type=Path)
+            command.add_argument("--consumer", required=True)
+    command = sub.add_parser("compare-locks")
+    command.add_argument("before", type=Path)
+    command.add_argument("after", type=Path)
     for name in ("validate", "preview", "impact", "new", "list", "describe", "evaluate"):
         command = sub.add_parser(name)
         command.add_argument("--catalog", type=Path, help="Explicit authoring data directory; installed catalog by default.", required=name == "new")
@@ -93,7 +112,26 @@ def main(argv: list[str] | None = None) -> int:
             command.add_argument("--review")
     args = parser.parse_args(argv)
     try:
-        if args.command == "new":
+        if args.command in ("source", "lock", "verify-lock"):
+            source = InstructionSource.from_path(args.source) if args.source else (Catalog.from_path(args.catalog) if args.catalog else Catalog())
+            references = source.references(args.ids)
+            if args.command == "source":
+                result = {"instructions": references, "verification": "declared_identity_and_resources", "model_qualified": False}
+            elif args.command == "verify-lock":
+                result = verify_lock(read_json(args.lock_file), references, consumer=args.consumer)
+            else:
+                result = create_lock(args.consumer, references,
+                                     previous=read_json(args.previous) if args.previous else None,
+                                     allow_contract_change=args.allow_contract_change,
+                                     allow_origin_change=args.allow_origin_change)
+                _ordinary_path(args.output.absolute().parent)
+                if args.output.is_symlink():
+                    raise CatalogError("invalid_path", "Lock destination must not traverse symlinks.")
+                with args.output.open("x", encoding="utf-8", newline="\n") as stream:
+                    stream.write(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
+        elif args.command == "compare-locks":
+            result = compare_locks(read_json(args.before), read_json(args.after))
+        elif args.command == "new":
             result = new_instruction(args.catalog, args.instruction_id)
         else:
             catalog = Catalog.from_path(args.catalog) if args.catalog else Catalog()

@@ -127,6 +127,12 @@ def evaluate(catalog: Catalog, instruction_id: str,
         task_data = task.to_dict()
         # Whole-suite hashing remains report provenance, not per-case identity.
         del task_data["provenance"]["cases_sha256"]
+        # A source lock binds the whole suite, whereas a review binds one case.
+        # Keep identity metadata/contract but exclude suite-wide resource hashes.
+        identity = task_data["provenance"].get("identity")
+        if identity is not None:
+            identity.pop("content_sha256")
+            identity["resources"].pop(catalog.describe(instruction_id)["cases"], None)
         evidence_sha256 = _evidence_digest({
             "evidence_serialization_version": 1, "task": task_data, "case": case,
             "suite": {key: value for key, value in suite.items() if key not in ("cases", "shared_rubric")},

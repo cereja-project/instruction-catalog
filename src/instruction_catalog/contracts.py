@@ -167,7 +167,8 @@ class ExecutionResult(_JsonSnapshot):
     finish_reason: str | None
     usage: dict | None
     execution_profile: dict
-    _json_fields: ClassVar = ("usage", "execution_profile")
+    provenance: dict = field(default_factory=dict)
+    _json_fields: ClassVar = ("usage", "execution_profile", "provenance")
 
     def __post_init__(self) -> None:
         self._snapshot()
@@ -189,4 +190,4 @@ def make_result(task: PreparedTask, execution_profile: ExecutionProfile, *, text
                            execution_profile.model_id, text,
                            "complete" if finish_reason == "stop" and text.strip() else "incomplete",
                            finish_reason, None if usage is None else json_data(usage),
-                           deepcopy(execution_profile.to_dict()))
+                           deepcopy(execution_profile.to_dict()), task.provenance)

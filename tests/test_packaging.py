@@ -20,14 +20,14 @@ def test_candidate_wheel_selection_rejects_missing_or_ambiguous_artifacts(tmp_pa
     import pytest
     from test_wheel_smoke import candidate_wheel
     with pytest.raises(ValueError, match="exactly one"):
-        candidate_wheel(tmp_path, "0.1.0.dev4")
+        candidate_wheel(tmp_path, "0.1.0.dev5")
     unrelated = tmp_path / "instruction_catalog-0.1.0.dev3-py3-none-any.whl"
     unrelated.touch()
     with pytest.raises(ValueError):
-        candidate_wheel(tmp_path, "0.1.0.dev4")
-    wheel = tmp_path / "instruction_catalog-0.1.0.dev4-py3-none-any.whl"
+        candidate_wheel(tmp_path, "0.1.0.dev5")
+    wheel = tmp_path / "instruction_catalog-0.1.0.dev5-py3-none-any.whl"
     wheel.touch()
-    assert candidate_wheel(tmp_path, "0.1.0.dev4") == wheel.resolve()
-    (tmp_path / "instruction_catalog-0.1.0.dev4-1-py3-none-any.whl").touch()
+    assert candidate_wheel(tmp_path, "0.1.0.dev5") == wheel.resolve()
+    (tmp_path / "instruction_catalog-0.1.0.dev5-1-py3-none-any.whl").touch()
     with pytest.raises(ValueError, match="exactly one"):
-        candidate_wheel(tmp_path, "0.1.0.dev4")
+        candidate_wheel(tmp_path, "0.1.0.dev5")

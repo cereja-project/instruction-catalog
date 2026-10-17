@@ -1,10 +1,17 @@
 # Instruction Catalog
 
-Reusable, versioned text instructions and a deterministic authoring kit for Python 3.11+.
-The current development candidate is `0.1.0.dev4`. All eight instructions are **drafts**,
+Reusable instruction identities, explicit consumer locks and a deterministic authoring kit for Python 3.11+.
+The current development candidate is `0.1.0.dev5`. All eight instructions are **drafts**,
 with synthetic reference cases awaiting human review and model evaluation: translation,
 summary, task preparation, guided planning, explanation, friendly rewriting, shortening
 and outlining.
+
+Content transformations, work procedures and agent guidance share a source/contract
+identity without sharing an execution runtime. Owners retain canonical files;
+consumers select and verify exact instruction versions and resource digests.
+See [versioned consumption](docs/versioned-consumption.md) for declarations, update
+candidates, integration boundaries and recovery. All existing draft behavior and
+consumer approval responsibilities remain unchanged.
 
 The package receives text already authorized by the caller. It does not fetch websites,
 call models, run tools, read project documents, discover credentials, or retain conversations.

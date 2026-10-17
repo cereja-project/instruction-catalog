@@ -1,5 +1,10 @@
 # Consumer setup
 
+For the current canonical identity/lock model and coordinated update/recovery
+procedure, see [versioned consumption](versioned-consumption.md). The integration
+observations below retain their dated revisions and do not describe a current
+consumer upgrade. The dev5 integrations are reviewed with their consumer PRs.
+
 Build with `uv build`; the wheel contains schemas, templates and synthetic cases.
 For candidate verification, install the exact wheel in a disposable environment:
 

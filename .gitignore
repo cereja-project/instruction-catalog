@@ -7,3 +7,5 @@ dist/
 build/
 .coverage
 work/
+.uv-cache/
+.test-tmp/

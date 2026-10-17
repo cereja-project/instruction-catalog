@@ -40,7 +40,7 @@ def test_public_catalog_contract():
     second = prepare("translate_text", "A different passage", {"target_language": "French"})
     assert first.instruction == second.instruction
     assert first.input_data != second.input_data
-    assert first.catalog_version == "0.1.0.dev4"
+    assert first.catalog_version == "0.1.0.dev5"
     assert len(first.provenance["templates"]) == 4
     assert all(len(value) == 64 for value in first.provenance["templates"].values())
     assert "catalog_version" not in first.instruction

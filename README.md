@@ -29,10 +29,13 @@ uv build
 uv run --locked pytest tests/test_wheel_smoke.py -q
 ```
 
-Install the resulting wheel in each consumer's environment. Gerando and colab-agents
-pin a catalog version through their `instructions` extra. Guided planning requires
-`instruction-catalog==0.1.0.dev3`; task preparation was introduced in dev2.
-Consumers retain their installed behavior until explicitly upgraded and validated.
+Install the exact selected wheel or immutable Git revision in each consumer's
+environment. The Cerejo application keeps a required canonical Git dependency and
+an explicit lock for its eight consumed transformations. Cerejo Plugin uses the
+catalog as development/CI tooling for its owner-maintained procedures and guidance;
+skill activation does not require a catalog runtime. Older integration receipts in
+[consumer setup](docs/consumers.md) retain their dated revisions. Consumers retain
+their installed behavior until explicitly upgraded and validated.
 The package is not published to PyPI. Python 3.10 is unsupported.
 
 ## Prepare a task

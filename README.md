@@ -1,10 +1,17 @@
 # Instruction Catalog
 
-Reusable, versioned text instructions and a deterministic authoring kit for Python 3.11+.
-The current development candidate is `0.1.0.dev4`. All eight instructions are **drafts**,
+Reusable instruction identities, explicit consumer locks and a deterministic authoring kit for Python 3.11+.
+The current development candidate is `0.1.0.dev5`. All eight instructions are **drafts**,
 with synthetic reference cases awaiting human review and model evaluation: translation,
 summary, task preparation, guided planning, explanation, friendly rewriting, shortening
 and outlining.
+
+Content transformations, work procedures and agent guidance share a source/contract
+identity without sharing an execution runtime. Owners retain canonical files;
+consumers select and verify exact instruction versions and resource digests.
+See [versioned consumption](docs/versioned-consumption.md) for declarations, update
+candidates, integration boundaries and recovery. All existing draft behavior and
+consumer approval responsibilities remain unchanged.
 
 The package receives text already authorized by the caller. It does not fetch websites,
 call models, run tools, read project documents, discover credentials, or retain conversations.
@@ -22,10 +29,13 @@ uv build
 uv run --locked pytest tests/test_wheel_smoke.py -q
 ```
 
-Install the resulting wheel in each consumer's environment. Gerando and colab-agents
-pin a catalog version through their `instructions` extra. Guided planning requires
-`instruction-catalog==0.1.0.dev3`; task preparation was introduced in dev2.
-Consumers retain their installed behavior until explicitly upgraded and validated.
+Install the exact selected wheel or immutable Git revision in each consumer's
+environment. The Cerejo application keeps a required canonical Git dependency and
+an explicit lock for its eight consumed transformations. Cerejo Plugin uses the
+catalog as development/CI tooling for its owner-maintained procedures and guidance;
+skill activation does not require a catalog runtime. Older integration receipts in
+[consumer setup](docs/consumers.md) retain their dated revisions. Consumers retain
+their installed behavior until explicitly upgraded and validated.
 The package is not published to PyPI. Python 3.10 is unsupported.
 
 ## Prepare a task

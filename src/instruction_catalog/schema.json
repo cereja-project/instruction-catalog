@@ -142,6 +142,62 @@
         "media",
         "code"
       ]
+    },
+    "instruction_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?:(?:\\.dev|a|b|rc)\\d+)?$"
+    },
+    "kind": {
+      "enum": [
+        "content_transform",
+        "work_procedure",
+        "agent_guidance"
+      ]
+    },
+    "origin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "path"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "pattern": "^https://github\\.com/[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*$"
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$"
+        }
+      }
+    },
+    "contract_version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
     }
+  },
+  "dependentRequired": {
+    "instruction_version": [
+      "kind",
+      "origin",
+      "contract_version"
+    ],
+    "kind": [
+      "instruction_version",
+      "origin",
+      "contract_version"
+    ],
+    "origin": [
+      "instruction_version",
+      "kind",
+      "contract_version"
+    ],
+    "contract_version": [
+      "instruction_version",
+      "kind",
+      "origin"
+    ]
   }
 }

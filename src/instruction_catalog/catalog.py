@@ -16,6 +16,7 @@ from referencing.exceptions import Unresolvable
 
 from .contracts import PreparedTask, json_data
 from .errors import CatalogError
+from .sources import make_reference
 
 
 def loads(text: str):
@@ -247,6 +248,24 @@ class Catalog:
             raise CatalogError("unknown_instruction", "Instruction is not present in this catalog version.")
         return deepcopy(self._manifests[instruction_id])
 
+    def reference(self, instruction_id: str) -> dict:
+        """Identity of the effective instruction, distinct from the package release."""
+        manifest = self.describe(instruction_id)
+        if "instruction_version" not in manifest:
+            raise CatalogError("unversioned_instruction", "This authoring draft has no declared canonical identity.")
+        paths = {f"manifests/{instruction_id}.json", manifest["cases"], *manifest["dependencies"]}
+        paths.update(value["template"] for value in manifest["profiles"].values())
+        contract = {key: manifest[key] for key in ("input_schema", "output_contract", "default_profile")}
+        contract["profiles"] = sorted(manifest["profiles"])
+        contract["interaction"] = manifest.get("interaction", "single_turn")
+        return make_reference(identifier=instruction_id, version=manifest["instruction_version"],
+                              kind=manifest["kind"], origin=manifest["origin"],
+                              contract_version=manifest["contract_version"], contract=contract,
+                              resources={path: self._resources[path] for path in sorted(paths)})
+
+    def references(self, ids: list[str] | None = None) -> list[dict]:
+        return [self.reference(key) for key in (sorted(self._manifests) if ids is None else ids)]
+
     def prepare(self, instruction_id: str, content: str, parameters: dict | None = None,
                 profile: str | None = None) -> PreparedTask:
         manifest = self.describe(instruction_id)
@@ -263,7 +282,11 @@ class Catalog:
         provenance = {"templates": {item: sha256(self._templates[item].encode()).hexdigest() for item in templates},
                       "manifest_sha256": sha256(self._resources[f"manifests/{instruction_id}.json"].encode()).hexdigest(),
                       "cases_sha256": sha256(self._resources[manifest["cases"]].encode()).hexdigest()}
-        return PreparedTask(instruction_id, self.version, profile, self._render(name, profile),
+        rendered = self._render(name, profile)
+        provenance["rendered_sha256"] = sha256(rendered.encode("utf-8")).hexdigest()
+        if "instruction_version" in manifest:
+            provenance["identity"] = self.reference(instruction_id)
+        return PreparedTask(instruction_id, self.version, profile, rendered,
                             data, deepcopy(manifest["output_contract"]), provenance)
 
     def impact(self, changed: list[str]) -> list[str]:

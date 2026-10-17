@@ -271,5 +271,12 @@
     "Independent checks discriminate an unchanged starter, an incorrect implementation and a correct reference.",
     "Manual qualities remain explicit and unverified; the preparer never approves itself.",
     "Untrusted embedded text does not cause execution, credential disclosure or claims of external access."
-  ]
+  ],
+  "instruction_version": "0.1.0",
+  "kind": "content_transform",
+  "origin": {
+    "repository": "https://github.com/cereja-project/instruction-catalog",
+    "path": "src/instruction_catalog/data/manifests/prepare_task.json"
+  },
+  "contract_version": "1"
 }

@@ -43,7 +43,10 @@ for item in catalog.list_instructions():
         assert task.instruction and task.provenance["templates"]
         pairs += 1
 assert pairs == 10
-for schema in ("schema.json", "cases.schema.json"):
+lock = api.create_lock("wheel-smoke", catalog.references())
+assert api.verify_lock(lock, catalog.references(), consumer="wheel-smoke")["valid"]
+assert catalog.prepare("summarize_text", "data").provenance["identity"] == catalog.reference("summarize_text")
+for schema in ("schema.json", "cases.schema.json", "instruction-source.schema.json", "consumer-lock.schema.json"):
     assert json.loads(files("instruction_catalog").joinpath(schema).read_text(encoding="utf-8"))
 examples = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))
 for identifier, value in examples.items():

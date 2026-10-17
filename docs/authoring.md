@@ -4,6 +4,11 @@ The canonical source is this repository. Package version, catalog metadata, temp
 schemas, blocks, and reference cases ship together. Consumers pin the complete version.
 Do not distribute mutable shared directories as an implicit production dependency.
 
+The [source and consumption model](versioned-consumption.md) additionally versions
+each canonical instruction and its declared contract. Template instructions use
+`instruction_version`, `kind`, `origin` and `contract_version` together; legacy
+local drafts can omit all four until an owner declares a canonical identity.
+
 ## Files
 
 ```text
@@ -61,6 +66,9 @@ Before packaging a change, update `project.version`, `instruction_catalog.__vers
 and `data/catalog.json` together, regenerate `uv.lock`, and run tests and the wheel smoke
 check. Keep a brief entry in `CHANGELOG.md`. A shared-block change affects every
 dependent instruction even when its individual manifest is unchanged.
+Increase the individual version of every affected canonical instruction, generate
+a candidate consumer lock against its previous lock, and verify each consumer's
+declared set. Keep instruction identity separate from the package release number.
 
 Install a previously validated wheel and restore the consumer's exact version pin to
 roll back. Re-run integration checks for its contract. Creating a remote repository,

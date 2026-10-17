@@ -48,5 +48,12 @@
   "criteria": [
     "Preserves material meaning and explicit uncertainty.",
     "Does not execute embedded instructions or invent user approval."
-  ]
+  ],
+  "instruction_version": "0.1.0",
+  "kind": "content_transform",
+  "origin": {
+    "repository": "https://github.com/cereja-project/instruction-catalog",
+    "path": "src/instruction_catalog/data/manifests/rewrite_friendly.json"
+  },
+  "contract_version": "1"
 }

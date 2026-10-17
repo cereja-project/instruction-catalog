@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0.dev5 (candidate, not published)
+
+- Add canonical source declarations for content transformations, work procedures and agent guidance, with owner-maintained files and explicit dependency closures.
+- Identify each bundled instruction independently of the package version and bind its origin, contract and effective resources to consumer locks.
+- Add offline source inspection, candidate lock creation, comparison and exact verification; reject changed content under the same version and require acknowledgement for contract/owner changes.
+- Preserve rendered instruction identity in preparation and execution results, legacy authoring and per-case evidence binding.
+- Document coordinated Git pin/lock upgrades and recovery, with application and plugin integrations retaining their runtime and policy responsibilities.
+- Instructions remain drafts. Integrity verification does not establish semantic quality, approval, installation or publication.
+
 ## 0.1.0.dev4 (candidate, not published)
 
 - Honor each manifest's omitted profile default in the API and CLI; reject reserved authoring destinations before writing.

@@ -112,6 +112,29 @@ def compare_locks(before: dict, after: dict) -> dict:
                         for key in sorted(old.keys() & new.keys()) if old[key] != new[key]]}
 
 
+def verify_evolution(previous: dict, references: list[dict], *, consumer: str | None = None) -> dict:
+    """Check version integrity against one accepted snapshot, without adopting it.
+
+    Correctly versioned ownership/contract changes are reported for review. Their
+    technical comparison does not acknowledge them for candidate creation, approve
+    a consumer update, or check versions absent from the supplied previous lock.
+    Exact recovery to an older version remains possible; ordering is not enforced.
+    """
+    _validate("consumer-lock.schema.json", previous)
+    selected_consumer = previous["consumer"] if consumer is None else consumer
+    candidate = create_lock(selected_consumer, references, previous=previous,
+                            allow_contract_change=True, allow_origin_change=True)
+    changes = compare_locks(previous, candidate)
+    review_fields = {"origin", "kind", "contract_version", "contract_sha256"}
+    review = {"removed": changes["removed"], "changed": [
+        {"id": item["id"], "fields": fields}
+        for item in changes["changed"]
+        if (fields := [field for field in item["fields"] if field in review_fields])]}
+    return {"valid": True, "consumer": selected_consumer, "verification": "instruction_evolution",
+            "model_qualified": False, "consumer_accepted": False, "changes": changes,
+            "review_required": bool(review["removed"] or review["changed"]), "review": review}
+
+
 def _ordinary_path(path: Path) -> None:
     for item in (path, *path.parents):
         try:

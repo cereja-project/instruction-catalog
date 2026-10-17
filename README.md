@@ -1,7 +1,7 @@
 # Instruction Catalog
 
 Reusable instruction identities, explicit consumer locks and a deterministic authoring kit for Python 3.11+.
-The current development candidate is `0.1.0.dev5`. All eight instructions are **drafts**,
+The current development candidate is `0.1.0.dev6`. All eight instructions are **drafts**,
 with synthetic reference cases awaiting human review and model evaluation: translation,
 summary, task preparation, guided planning, explanation, friendly rewriting, shortening
 and outlining.
@@ -12,6 +12,11 @@ consumers select and verify exact instruction versions and resource digests.
 See [versioned consumption](docs/versioned-consumption.md) for declarations, update
 candidates, integration boundaries and recovery. All existing draft behavior and
 consumer approval responsibilities remain unchanged.
+
+CI compares instruction evolution against an explicit accepted Git revision,
+including actual resources and both consumer locks when present. Rewriting a
+candidate lock cannot legitimize changed content under an unchanged version.
+This check does not adopt a consumer update or qualify instruction behavior.
 
 The package receives text already authorized by the caller. It does not fetch websites,
 call models, run tools, read project documents, discover credentials, or retain conversations.

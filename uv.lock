@@ -45,7 +45,7 @@ wheels = [
 
 [[package]]
 name = "instruction-catalog"
-version = "0.1.0.dev5"
+version = "0.1.0.dev6"
 source = { editable = "." }
 dependencies = [
     { name = "jinja2" },

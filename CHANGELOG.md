@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0.dev6 (candidate, not published)
+
+- Add read-only instruction evolution verification against an accepted lock or explicit Git revision, reusing the existing identity/version rules.
+- Verify actual resources and both consumer locks for owner-maintained sources; fail on unavailable baselines, unsafe resources and version reuse even after candidate lock regeneration.
+- Enforce the Git comparison in CI, report additions/removals and contract/owner changes for review, and preserve correctly versioned updates and coherent recovery.
+- Keep existing consumer pins, lock schemas and candidate-creation acknowledgements unchanged. A single compared revision is not a historical version ledger, semantic approval or protection against changes to the checker itself.
+
 ## 0.1.0.dev5 (candidate, not published)
 
 - Add canonical source declarations for content transformations, work procedures and agent guidance, with owner-maintained files and explicit dependency closures.

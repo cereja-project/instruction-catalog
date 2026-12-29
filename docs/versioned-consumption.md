@@ -167,9 +167,10 @@ Restoring a lock alone does not restore its instruction files. Recovery does not
 require a remote service if the prior artifacts have been retained.
 
 The Cerejo application consumes the eight bundled transformations and records their
-actual preparation/execution identities. Cerejo Plugin owns and declares six work
-procedures plus its shared agent guidance; its package includes its source
-declaration and consumption lock, both covered by its existing Git/file receipt.
+actual preparation/execution identities. Cerejo Plugin declares its work
+procedures and shared agent guidance in its own `instructions.json`. Consult that
+file at the selected plugin revision for the exact inventory. The plugin package
+includes the declaration and its consumption lock. The Git/file receipt covers both.
 The plugin's catalog dependency is development/CI tooling only. Existing repository
 discovery records and external user stores remain separate responsibilities.
 
